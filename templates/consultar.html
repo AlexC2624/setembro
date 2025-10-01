@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consultar Notas Fiscais - Gestão NF-e</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style_dark.css') }}">
+    <style>
+        /* Ajustes específicos de layout para esta página */
+        .form-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: flex-end;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        /* Garantindo que o ícone de busca funcione com o tema escuro */
+        .general-search .search-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--color-primary); /* Usa o verde do tema escuro */
+            font-size: 1.2em;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Consultar Notas Fiscais</h1>
+        <p>Busque e visualize suas notas por período e fornecedor</p>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h2>Filtros de Busca</h2>
+    
+            <form id="formGeneralSearch">
+                <div class="general-search">
+                    <input type="text" id="generalSearchInput" name="generalSearchInput"
+                    placeholder="Pesquisa geral (ex: número da nota, fornecedor, produto...)">
+                    <i class="fas fa-search search-icon" id="btnGeneralSearch"></i>
+                </div>
+            </form>
+            <div id="statusMessage" style="text-align: center; margin-top: 20px; font-weight: bold; padding: 10px; border-radius: 5px;"></div>
+            <form class="form-filters" action="#" method="get">
+                <div class="form-group">
+                    <label for="dataInicio">Data de Início</label>
+                    <input type="date" id="dataInicio" name="dataInicio">
+                </div>
+                <div class="form-group">
+                    <label for="dataFim">Data de Fim</label>
+                    <input type="date" id="dataFim" name="dataFim">
+                </div>
+                <div class="form-group">
+                    <label for="fornecedor">Fornecedor</label>
+                    <input type="text" id="fornecedor" name="fornecedor" placeholder="Nome do fornecedor">
+                </div>
+                <div class="form-group">
+                    <label for="produto">Produto</label>
+                    <input type="text" id="produto" name="produto" placeholder="Nome do produto">
+                </div>
+                <div class="form-group">
+                    <label for="status">Status</label>
+                    <select id="status" name="status">
+                        <option value="">Todos</option>
+                        <option value="emitida">Emitida</option>
+                        <option value="cancelada">Cancelada</option>
+                        <option value="pendente">Pendente</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-filter">
+                    <i class="fas fa-filter"></i> Aplicar Filtros
+                </button>
+                <button type="button" class="btn-filter btn-secondary-filter" id="btnClearFilters">
+                    <i class="fas fa-undo"></i> Remover Filtros
+                </button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card-header-actions">
+                <h2>Resultados da Consulta</h2>
+                <div class="action-icons">
+                    <i class="fas fa-trash" title="Excluir notas selecionadas"></i>
+                    <i class="fas fa-file-export" title="Exportar notas selecionadas"></i>
+                    <i class="fas fa-chart-bar" title="Gerar relatório de notas selecionadas"></i>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="selectAll"></th>
+                        <th>Número NF-e</th>
+                        <th>Data Emissão</th>
+                        <th>Fornecedor</th>
+                        <th>Valor (R$)</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for nota in notas %}
+                        <tr>
+                            <td><input type="checkbox" class="selectItem" data-chave="{{ nota.chave_acesso }}"></td>
+                            <td>{{ nota.numero_nfe }}</td>
+                            <td>{{ nota.data_emissao }}</td>
+                            <td>{{ nota.fornecedor }}</td>
+                            <td>R$ {{ nota.valor | replace('.', ',') }}</td>
+                            
+                            {% set status_class = 'status-emissao' if nota.status == 'Emitida' else ('status-pendente' if nota.status == 'Pendente' else 'status-cancelada') %}
+                            <td class="{{ status_class }}">{{ nota.status }}</td>
+                            
+                            <td class="action-links">
+                                <a href="{{ url_for('detalhes_nfe', chave=nota.chave_acesso) }}">Detalhes</a>
+                                <a href="{{ url_for('download_xml', chave=nota.chave_acesso) }}">XML</a>
+                                <a href="{{ url_for('visualizar_danfe', chave=nota.chave_acesso) }}">DANFE</a>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: var(--color-text-secondary);">
+                                Use os filtros para iniciar a consulta.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <a href="{{ url_for('index') }}" class="link-back">← Voltar para a página inicial</a>
+    </div>
+
+    <script>
+        // === 1. VARIÁVEIS DE COMPONENTES ===
+        const generalSearchForm = document.getElementById('formGeneralSearch');
+        const generalSearchInput = document.getElementById('generalSearchInput');
+        const btnGeneralSearch = document.getElementById('btnGeneralSearch');
+        const statusMessage = document.getElementById('statusMessage');
+        const TABLE_BODY = document.querySelector('table tbody'); 
+        
+        const formFilters = document.querySelector('.form-filters');
+        const btnClearFilters = document.getElementById('btnClearFilters');
+
+        // === 2. FUNÇÕES DE STATUS E UI ===
+
+        function displaySearchStatus(content, className, isHTML = false) {
+            // Usa innerHTML para suportar o ícone de carregamento e textContent para segurança
+            statusMessage.innerHTML = isHTML ? content : content;
+            statusMessage.className = className;
+            statusMessage.style.display = 'block';
+            TABLE_BODY.innerHTML = ''; // Limpa a tabela ao exibir a mensagem
+        };
+
+        function showLoading() {
+            const loadingHTML = `
+                <i class="fas fa-spinner fa-spin" style="margin-right: 8px;"></i> 
+                Aguarde, buscando notas fiscais...
+            `;
+            displaySearchStatus(loadingHTML, 'warning', true);
+        };
+
+        function fillTable(notes) {
+            const tbody = document.querySelector('table tbody');
+            tbody.innerHTML = '';
+            
+            if (notes.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--color-text-secondary);">Nenhuma nota fiscal encontrada.</td></tr>`;
+                return;
+            };
+
+            notes.forEach(nota => {
+                const statusClass = nota.status === 'Emitida' ? 'status-emissao' : (nota.status === 'Pendente' ? 'status-pendente' : 'status-cancelada');
+                
+                // O valor já vem formatado do backend.
+                const row = `
+                    <tr>
+                        <td><input type="checkbox" class="selectItem" data-chave="${nota.chave_acesso}"></td>
+                        <td>${nota.numero_nfe}</td>
+                        <td>${nota.data_emissao}</td>
+                        <td>${nota.fornecedor}</td>
+                        <td>R$ ${nota.valor}</td>
+                        <td class="${statusClass}">${nota.status}</td>
+                        <td class="action-links">
+                            <a href="/detalhes_nfe?chave=${nota.chave_acesso}">Detalhes</a>
+                            <a href="/download_xml?chave=${nota.chave_acesso}">XML</a>
+                            <a href="/visualizar_danfe?chave=${nota.chave_acesso}">DANFE</a>
+                        </td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', row);
+            });
+        };
+
+        // === 3. LÓGICA DE BUSCA CENTRALIZADA (AJAX) ===
+
+        function performAdvancedSearch(params) {
+            // Verifica se há pelo menos um filtro relevante para buscar
+            if (params.toString() === '') {
+                displaySearchStatus("Nenhum filtro aplicado. Exibindo todas as notas.", 'warning');
+            }
+
+            showLoading();
+
+            const TIMEOUT_MS = 10000;
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+            // CHAMA A ROTA API JSON, passando todos os parâmetros
+            const apiUrl = `/api/consultar_geral?${params.toString()}`;
+
+            fetch(apiUrl, {
+                method: 'GET',
+                signal: controller.signal
+            })
+            .then(response => {
+                clearTimeout(timeoutId);
+                
+                if (!response.ok) {
+                    // Tenta ler o JSON de erro do servidor
+                    return response.json().then(err => { throw new Error(err.message || `Erro no servidor (${response.status})`); });
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.status === 'success') {
+                    displaySearchStatus(
+                        `${data.notas.length} notas encontradas.`,
+                        'success'
+                    );
+                    fillTable(data.notas); // Preenche a tabela
+                } else {
+                    displaySearchStatus(data.message || "Erro desconhecido ao buscar notas.", 'error');
+                    fillTable([]);
+                }
+            })
+            .catch(error => {
+                clearTimeout(timeoutId);
+                let message = (error.name === 'AbortError') 
+                    ? "A busca excedeu o tempo limite de 10 segundos. Tente novamente." 
+                    : `Erro: ${error.message}`;
+                displaySearchStatus(message, 'error');
+                fillTable([]);
+            });
+        }
+
+        // Função que aciona a busca geral (usada pelo Enter e pela Lupa)
+        function performGeneralSearch() {
+            const searchTerm = generalSearchInput.value.trim();
+            
+            if (!searchTerm) {
+                displaySearchStatus("Por favor, digite um termo de busca.", 'error');
+                return;
+            }
+
+            // Cria objeto de parâmetros focado apenas no search_term
+            const params = new URLSearchParams();
+            params.append('search_term', searchTerm);
+
+            // Chama a busca unificada
+            performAdvancedSearch(params);
+        }
+
+
+        // === 4. EVENT LISTENERS ===
+
+        // 4.1. Busca Geral (Enter/Lupa)
+        generalSearchForm.addEventListener('submit', function(event) {
+            event.preventDefault(); 
+            performGeneralSearch();
+        });
+        btnGeneralSearch.addEventListener('click', function() {
+            performGeneralSearch();
+        });
+
+        // 4.2. Formulário de Filtros (Aplicar Filtros)
+        formFilters.addEventListener('submit', function(event) {
+            event.preventDefault(); 
+
+            const formData = new FormData(formFilters);
+            const params = new URLSearchParams(formData);
+
+            // Limpa o campo de busca geral para evitar conflito com filtros específicos
+            generalSearchInput.value = ''; 
+            
+            // Remove parâmetros vazios (útil para o backend)
+            for (const [key, value] of params.entries()) {
+                if (!value) {
+                    params.delete(key);
+                }
+            }
+            
+            performAdvancedSearch(params);
+        });
+
+        // 4.3. Selecionar/Desselecionar todos os checkboxes
+        document.getElementById('selectAll').addEventListener('change', function() {
+            let checkboxes = document.querySelectorAll('.selectItem');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+        });
+
+        // 4.4. Remover filtros
+        btnClearFilters.addEventListener('click', function() {
+            formFilters.reset();
+            generalSearchInput.value = '';
+            
+            // Chama a busca sem filtros para recarregar todas as notas
+            performAdvancedSearch(new URLSearchParams());
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minhas Notas Fiscais - Gestão NF-e</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style_dark.css') }}"> 
+    <style>
+        /* Ajustes de Layout Específicos */
+        .summary-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-around;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .main-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        /* Cores Específicas do Cartão de Ação */
+        .action-card {
+            border: 2px solid var(--color-primary); /* Borda verde primária */
+        }
+        .action-card:hover {
+            transform: scale(1.05);
+            /* Usando um cinza escuro para hover, para manter a visibilidade do texto branco */
+            background-color: #333333; 
+        }
+        .action-card a {
+            color: var(--color-primary);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Minhas Notas Fiscais</h1>
+        <p>Painel do Consumidor Agricultor</p>
+    </div>
+
+    <div class="container">
+        
+        <div class="summary-panel">
+            <div class="summary-card">
+                <h3>Total de Notas</h3>
+                <p>15</p>
+            </div>
+            <div class="summary-card">
+                <h3>Gasto Total/Mês</h3>
+                <p>R$ 15.250,00</p>
+            </div>
+            <div class="summary-card">
+                <h3>Notas Pendentes</h3>
+                <p>3</p>
+            </div>
+        </div>
+
+        <div class="main-actions">
+            <div class="action-card">
+                <a href="{{ url_for('cadastrar') }}">Cadastro de NF-e/DANFE</a>
+                <p>Cadastre uma nova nota fiscal eletrônica de forma rápida.</p>
+            </div>
+            <div class="action-card">
+                <a href="{{ url_for('consultar') }}">Consultar Notas</a>
+                <p>Busque notas fiscais por período, número ou fornecedor.</p>
+            </div>
+            <div class="action-card">
+                <a href="#">Gerar Relatórios</a>
+                <p>Visualize relatórios detalhados sobre suas movimentações.</p>
+            </div>
+        </div>
+
+        <div class="recent-notes">
+            <h2>Notas Recentes</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Número da NF-e</th>
+                        <th>Data de Emissão</th>
+                        <th>Valor (R$)</th>
+                        <th>Status</th>
+                        <th>Fornecedor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>000123456</td>
+                        <td>20/09/2025</td>
+                        <td>2.500,00</td>
+                        <td class="status-emissao">Emitida</td>
+                        <td>Agro Futuro Ltda.</td>
+                    </tr>
+                    <tr>
+                        <td>000123457</td>
+                        <td>18/09/2025</td>
+                        <td>5.150,00</td>
+                        <td class="status-emissao">Emitida</td>
+                        <td>Fertilândia S/A</td>
+                    </tr>
+                    <tr>
+                        <td>000123458</td>
+                        <td>15/09/2025</td>
+                        <td>950,00</td>
+                        <td>Pendente</td>
+                        <td>Sementes Top Ltda.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+</body>
+</html>

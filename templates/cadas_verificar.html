@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizar NF-e - Gestão NF-e</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style_dark.css') }}"> 
+
+    <style>
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .summary-block {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #384e3d; /* Fundo escuro com toque de verde */
+            margin-bottom: 20px;
+        }
+        .summary-block .total-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: var(--color-primary); /* Usa o verde primário */
+            margin-top: 5px;
+        }
+        
+        /* Ajuste o botão secundário para o tema escuro */
+        .btn-secondary {
+            background-color: var(--color-input-background);
+            color: var(--color-text);
+        }
+        .btn-secondary:hover {
+            background-color: var(--color-border);
+        }
+
+        .button-container {
+            text-align: center;
+            margin-top: 30px;
+        }
+        .btn {
+            margin: 0 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Visualizar NF-e</h1>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h2>Chave de Acesso: <span style="font-weight: normal;">00012345678901234567890123456789012345678901</span></h2>
+            <div class="info-grid">
+                <div class="info-block">
+                    <h3>Dados do Emissor</h3>
+                    <p><strong>Nome:</strong> Fertilizantes do Campo Ltda.</p>
+                    <p><strong>CNPJ:</strong> 12.345.678/0001-90</p>
+                    <p><strong>Endereço:</strong> Rua da Semente, 123 - Centro</p>
+                    <p><strong>Cidade/UF:</strong> Agroville/MG</p>
+                </div>
+                <div class="info-block">
+                    <h3>Dados do Destinatário</h3>
+                    <p><strong>Nome:</strong> João da Silva</p>
+                    <p><strong>CPF:</strong> 111.222.333-44</p>
+                    <p><strong>Endereço:</strong> Fazenda Boa Vista, s/n - Zona Rural</p>
+                    <p><strong>Cidade/UF:</strong> Campina Verde/MG</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="summary-block">
+            <h3>Valor Total da Nota</h3>
+            <p class="total-value">R$ 5.150,00</p>
+        </div>
+
+        <div class="card">
+            <h2>Itens da Nota Fiscal</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cód. Produto</th>
+                        <th>Descrição</th>
+                        <th>Quant.</th>
+                        <th>Unidade</th>
+                        <th>Valor Unitário (R$)</th>
+                        <th>Valor Total (R$)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>101-A</td>
+                        <td>Adubo Orgânico Maxifértil</td>
+                        <td>10</td>
+                        <td>saco</td>
+                        <td>150,00</td>
+                        <td>1.500,00</td>
+                    </tr>
+                    <tr>
+                        <td>202-B</td>
+                        <td>Semente de Milho Híbrido</td>
+                        <td>2</td>
+                        <td>pct</td>
+                        <td>1.800,00</td>
+                        <td>3.600,00</td>
+                    </tr>
+                    <tr>
+                        <td colspan="5" style="text-align: right; font-weight: bold;">Total dos Produtos:</td>
+                        <td>5.100,00</td>
+                    </tr>
+                    <tr>
+                        <td colspan="5" style="text-align: right; font-weight: bold;">Frete:</td>
+                        <td>50,00</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="button-container">
+            <a href="#" class="btn btn-confirm">Baixar XML e Salvar NF-e</a>
+            <a href="#" class="btn btn-confirm">Nova Consulta</a>
+            <a href="cadastro.html" class="btn btn-secondary">Voltar</a>
+        </div>
+    </div>
+
+</body>
+</html>

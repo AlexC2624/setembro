@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro NF-e - Gestão NF-e</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style_dark.css') }}">
+    <style>
+        /* Define as cores e estilos dos botões de ação ESPECÍFICOS desta página
+           que não estão no arquivo base, usando variáveis do tema escuro. */
+        .button-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 15px 15px;
+            border-radius: 50px;
+            flex-grow: 1; 
+        }
+        .btn i {
+            margin-right: 8px;
+        }
+        
+        /* Botões de Cores Diferentes */
+        .btn-paste {
+            background-color: #0056b3; /* Azul */
+            color: white;
+        }
+        .btn-paste:hover {
+            background-color: #004080;
+        }
+
+        .btn-scan {
+            background-color: #ff9900; /* Laranja */
+            color: white;
+        }
+        .btn-scan:hover {
+            background-color: #cc7a00;
+        }
+
+        .btn-file {
+            background-color: #6c757d; /* Cinza */
+            color: white;
+        }
+        .btn-file:hover {
+            background-color: #5a6268;
+        }
+
+        /* Botão principal de submissão */
+        .btn-submit-main {
+            width: 100%;
+            border-radius: 50px;
+        }
+        .main-submit-container {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        /* Esconder o input file real */
+        #fileLinkInput {
+            display: none; 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Gestão de NF-e</h1>
+        <p>Captura de Link do QR Code da Nota Fiscal</p>
+    </div>
+
+    <div class="container">
+        
+        <div class="form-card">
+            <h2>Processar Link do QR Code da DANFE</h2>
+            <form id="nfeForm">
+                <div class="form-group">
+                    <label for="qrcodeLink">Link/URL do QR Code da DANFE</label>
+                    <div class="input-group">
+                        <input type="text" id="qrcodeLink" name="qrcodeLink" placeholder="Insira o link completo da consulta da nota (URL)" required>
+                    </div>
+                    <small>Este link será usado para buscar os dados da NF-e.</small>
+                </div>
+
+                <div class="button-container">
+                    <button type="button" class="btn btn-scan" id="btnScan">
+                        <i class="fas fa-camera"></i> Escanear QR Code (Câmera)
+                    </button>
+
+                    <input type="file" id="fileLinkInput" accept=".txt, .csv">
+                    <button type="button" class="btn btn-file" id="btnImportFile">
+                        <i class="fas fa-folder-open"></i> Importar Arquivo de Links
+                    </button>
+
+                    <button type="button" class="btn btn-paste" id="btnPaste">
+                        <i class="fas fa-paste"></i> Colar Link
+                    </button>
+                </div>
+                
+                <div class="main-submit-container">
+                    <button type="submit" class="btn-submit-main">Consultar e Obter XML</button>
+                </div>
+            </form>
+
+            <div id="statusMessage"></div>
+
+            <a href="{{ url_for('index') }}" class="link-back">← Voltar para a página inicial</a>
+        </div>
+    </div>
+
+// O restante do seu HTML e CSS (incluindo a estrutura dos botões) permanece inalterado.
+
+    <style>
+        /* Estilos adicionais para a nova funcionalidade */
+        .link-cadastrado {
+            color: #dc3545; /* Vermelho para links já cadastrados */
+            font-style: italic;
+        }
+
+        .review-table-container {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid var(--border-color, #ccc); /* Adapte a cor da borda ao seu tema */
+            border-radius: 8px;
+            background-color: var(--card-bg, #f8f8f8); /* Adapte a cor de fundo */
+        }
+
+        .review-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+
+        .review-table th, .review-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color, #eee);
+        }
+
+        .review-table th {
+            background-color: var(--header-bg, #e9ecef);
+            font-weight: bold;
+        }
+
+        .btn-confirm-selection {
+            background-color: #28a745; /* Verde */
+            color: white;
+            border-radius: 50px;
+            padding: 10px 20px;
+            width: 100%;
+        }
+        .btn-confirm-selection:hover {
+            background-color: #1e7e34;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Gestão de NF-e</h1>
+        <p>Captura de Link do QR Code da Nota Fiscal</p>
+    </div>
+
+    <div class="container">
+        
+        <div class="form-card">
+            <h2>Processar Link do QR Code da DANFE</h2>
+            <form id="nfeForm">
+                <div class="form-group">
+                    <label for="qrcodeLink">Link/URL do QR Code da DANFE</label>
+                    <div class="input-group">
+                        <input type="text" id="qrcodeLink" name="qrcodeLink" placeholder="Insira o link completo da consulta da nota (URL)" required>
+                    </div>
+                    <small>Este link será usado para buscar os dados da NF-e.</small>
+                </div>
+
+                <div class="button-container">
+                    <button type="button" class="btn btn-scan" id="btnScan">
+                        <i class="fas fa-camera"></i> Escanear QR Code (Câmera)
+                    </button>
+
+                    <input type="file" id="fileLinkInput" accept=".txt, .csv">
+                    <button type="button" class="btn btn-file" id="btnImportFile">
+                        <i class="fas fa-folder-open"></i> Importar Arquivo de Links
+                    </button>
+
+                    <button type="button" class="btn btn-paste" id="btnPaste">
+                        <i class="fas fa-paste"></i> Colar Link
+                    </button>
+                </div>
+                
+                <div class="main-submit-container">
+                    <button type="submit" class="btn-submit-main" id="btnSubmitSingle">Consultar e Obter XML</button>
+                </div>
+            </form>
+
+            <div id="statusMessage"></div>
+            
+            <div id="reviewArea"></div>
+
+            <a href="{{ url_for('index') }}" class="link-back">← Voltar para a página inicial</a>
+        </div>
+    </div>
+
+    <script>
+        const qrcodeLinkInput = document.getElementById('qrcodeLink');
+        const statusMessage = document.getElementById('statusMessage');
+        const btnScan = document.getElementById('btnScan');
+        const btnImportFile = document.getElementById('btnImportFile');
+        const fileLinkInput = document.getElementById('fileLinkInput');
+        const btnPaste = document.getElementById('btnPaste');
+        const btnSubmitSingle = document.getElementById('btnSubmitSingle');
+        const nfeForm = document.getElementById('nfeForm'); 
+        const reviewArea = document.getElementById('reviewArea');
+        
+        // Armazena os links do arquivo lido para uso posterior
+        let linksToProcess = []; 
+
+        function updateStatus(message, className, autoClear=false) {
+            statusMessage.className = className;
+            statusMessage.innerHTML = message;
+            statusMessage.style.display = 'block';
+            if (autoClear) {
+                 setTimeout(() => {
+                    statusMessage.style.display = 'none';
+                    statusMessage.innerHTML = '';
+                }, 5000); 
+            }
+        }
+        
+        // NOVO: Função para desativar/ativar elementos
+        function toggleFormState(disable) {
+            qrcodeLinkInput.disabled = disable;
+            btnScan.disabled = disable;
+            btnImportFile.disabled = disable;
+            btnPaste.disabled = disable;
+            btnSubmitSingle.disabled = disable;
+        }
+
+        // NOVO: Função para SIMULAR a verificação de um único link no backend
+        async function checkLinkExistence(link) {
+            // Em um sistema real, este endpoint faria a consulta ao banco de dados.
+            // Aqui, simulamos que 20% dos links (aqueles cuja soma dos caracteres ASCII é par) já estão cadastrados.
+            await new Promise(resolve => setTimeout(resolve, 50)); // Simula latência da rede
+            
+            const asciiSum = link.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
+            
+            // Simula link já cadastrado
+            if (asciiSum % 10 < 2) { // Cerca de 20%
+                 return { status: 'registered', message: 'Já Cadastrado' };
+            }
+
+            return { status: 'new', message: 'Novo Link' };
+        }
+        
+        // FUNÇÃO REUTILIZÁVEL para processar um link no backend (salvar)
+        async function processLink(link) {
+             const trimmedLink = link.trim();
+            if (!trimmedLink || !trimmedLink.startsWith('http')) {
+                return { status: 'error', message: `Link inválido/vazio: "${trimmedLink}"` };
+            }
+
+            try {
+                const response = await fetch('/processar_salvar', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams({
+                        'qrcodeLink': trimmedLink,
+                    })
+                });
+                return await response.json();
+            } catch (error) {
+                console.error(`Erro de rede ao processar o link: ${trimmedLink}`, error);
+                return { status: 'error', message: `Erro de rede/timeout.` };
+            }
+        }
+
+        // 1. Escanear QR Code (Câmera)
+        btnScan.addEventListener('click', function() {
+            updateStatus('Funcionalidade de scanner de câmera ativada. Por favor, cole o link manualmente por enquanto.', 'warning', true);
+            reviewArea.innerHTML = ''; // Limpa a área de revisão
+        });
+
+        // 2. Importar Arquivo de Links
+        btnImportFile.addEventListener('click', function() {
+            fileLinkInput.click();
+            reviewArea.innerHTML = ''; // Limpa a área de revisão
+        });
+
+        fileLinkInput.addEventListener('change', async function(event) {
+            const file = event.target.files[0];
+            event.target.value = ''; // Limpa o input file
+
+            if (!file) {
+                updateStatus('Nenhum arquivo selecionado.', 'warning');
+                return;
+            }
+
+            // NOVO: BLOQUEIA o formulário
+            toggleFormState(true); 
+            updateStatus(`Lendo arquivo '${file.name}' e verificando links...`, 'info');
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const fileContent = e.target.result;
+                const links = fileContent.trim().split('\n').map(l => l.trim()).filter(l => l !== '');
+
+                if (links.length === 0) {
+                    updateStatus('O arquivo selecionado está vazio ou não contém links válidos.', 'error');
+                    toggleFormState(false); 
+                    return;
+                }
+                
+                linksToProcess = [];
+                let totalNewLinks = 0;
+                
+                // NOVO: Itera para verificar a existência de CADA link antes de montar a tabela
+                for (let i = 0; i < links.length; i++) {
+                    const link = links[i];
+                    updateStatus(`Verificando link ${i + 1} de ${links.length}...`, 'warning');
+
+                    const checkResult = await checkLinkExistence(link);
+                    
+                    const linkObject = {
+                        id: i,
+                        url: link,
+                        isNew: checkResult.status === 'new',
+                        statusText: checkResult.message
+                    };
+                    
+                    linksToProcess.push(linkObject);
+                    if (linkObject.isNew) {
+                        totalNewLinks++;
+                    }
+                }
+                
+                // NOVO: DESBLOQUEIA o formulário e exibe a tabela
+                toggleFormState(false); 
+                updateStatus(`Verificação concluída. ${totalNewLinks} novos links prontos para revisão.`, 'success');
+                renderReviewTable();
+            };
+            reader.onerror = function() {
+                updateStatus('Erro ao ler o arquivo, somente é aceito txt e csv.', 'error');
+                toggleFormState(false); 
+            };
+
+            reader.readAsText(file);
+        });
+
+        // 3. Colar Link
+        btnPaste.addEventListener('click', async function() {
+            reviewArea.innerHTML = ''; // Limpa a área de revisão
+            // Lógica de colagem permanece a mesma...
+            if (!navigator.clipboard) {
+                updateStatus('Seu navegador não suporta acesso direto à área de transferência.', 'error', true);
+                return;
+            }
+
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) {
+                    const singleLink = text.trim().split('\n')[0]; 
+                    qrcodeLinkInput.value = singleLink;
+                    updateStatus('Link colado da área de transferência com sucesso!', 'success', true);
+                } else {
+                    updateStatus('A área de transferência está vazia ou contém texto inválido.', 'warning', true);
+                }
+            } catch (err) {
+                updateStatus('Permissão para acessar a área de transferência negada. Cole o link manualmente.', 'error', true);
+            }
+        });
+
+        // 4. Submissão do Formulário (Para um link único)
+        nfeForm.addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            reviewArea.innerHTML = ''; // Limpa a área de revisão
+
+            const qrcodeLink = qrcodeLinkInput.value;
+
+            if (!qrcodeLink.startsWith('http')) {
+                updateStatus('Por favor, insira um link (URL) válido.', 'error');
+                return;
+            }
+            
+            // NOVO: BLOQUEIA o formulário
+            toggleFormState(true);
+            updateStatus('Processando link único... Por favor, aguarde.', 'warning');
+
+            const data = await processLink(qrcodeLink);
+
+            // NOVO: DESBLOQUEIA o formulário
+            toggleFormState(false);
+
+            const statusMessage = document.getElementById('statusMessage');
+            statusMessage.innerHTML = ''; 
+            statusMessage.style.display = 'block';
+
+            if (data.status === 'success') {
+                statusMessage.className = 'success';
+                
+                const successText = document.createTextNode('Nota fiscal processada e salva com sucesso! ');
+                statusMessage.appendChild(successText);
+                
+                qrcodeLinkInput.value = '';
+
+                // Cria e exibe o botão de visualização
+                if (data.redirect_url) {
+                    const viewButton = document.createElement('button');
+                    viewButton.textContent = 'Visualizar Detalhes';
+                    // ... estilos do botão ... (mantidos para brevidade)
+                    viewButton.style.cssText = `
+                        margin-left: 10px;
+                        border-radius: 50px;
+                        padding: 8px 15px;
+                        font-size: 0.9em;
+                        background-color: #0056b3; 
+                        color: white;
+                        border: none;
+                        cursor: pointer;
+                        transition: background-color 0.3s;
+                    `;
+                    viewButton.onmouseover = () => viewButton.style.backgroundColor = '#004080';
+                    viewButton.onmouseout = () => viewButton.style.backgroundColor = '#0056b3';
+                    
+                    viewButton.onclick = function() {
+                        window.location.href = data.redirect_url;
+                    };
+                    
+                    statusMessage.appendChild(viewButton);
+                }
+            } else {
+                statusMessage.className = 'error';
+                statusMessage.textContent = data.message || 'Erro ao processar o link da nota fiscal.';
+            }
+        });
+        
+        // NOVO: Renderiza a tabela de revisão
+        function renderReviewTable() {
+            reviewArea.innerHTML = ''; // Limpa qualquer conteúdo anterior
+
+            // Filtra apenas os links novos para o contador de seleção inicial
+            const newLinks = linksToProcess.filter(link => link.isNew);
+            if (newLinks.length === 0) {
+                 reviewArea.innerHTML = `<p class="warning">Nenhum link novo encontrado no arquivo. Todos já estão cadastrados.</p>`;
+                 return;
+            }
+
+            const container = document.createElement('div');
+            container.className = 'review-table-container';
+            
+            let tableHTML = `
+                <table class="review-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px; text-align: center;">
+                                <input type="checkbox" id="masterCheckbox" checked>
+                            </th>
+                            <th>Link do QR Code (${newLinks.length} Novos)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            linksToProcess.forEach(link => {
+                const linkClass = link.isNew ? '' : 'link-cadastrado';
+                const checkboxHTML = link.isNew 
+                    ? `<input type="checkbox" class="link-checkbox" data-link-id="${link.id}" checked>`
+                    : `<span title="Link já cadastrado - não será processado.">--</span>`;
+                const linkText = link.isNew ? link.url : `${link.url} (${link.statusText})`;
+
+                tableHTML += `
+                    <tr>
+                        <td style="text-align: center;">${checkboxHTML}</td>
+                        <td class="${linkClass}">${linkText}</td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `
+                    </tbody>
+                </table>
+                <button type="button" class="btn btn-confirm-selection" id="btnConfirmSelection">
+                    <i class="fas fa-save"></i> Confirmar Salvamento dos Selecionados
+                </button>
+                <div id="batchStatusMessage" style="margin-top: 10px;"></div>
+            `;
+            
+            container.innerHTML = tableHTML;
+            reviewArea.appendChild(container);
+
+            // Adiciona listeners
+            document.getElementById('masterCheckbox').addEventListener('change', toggleAllCheckboxes);
+            document.getElementById('btnConfirmSelection').addEventListener('click', confirmSelectedLinks);
+        }
+
+        // NOVO: Lógica do checkbox mestre
+        function toggleAllCheckboxes(event) {
+            const isChecked = event.target.checked;
+            document.querySelectorAll('.link-checkbox').forEach(checkbox => {
+                checkbox.checked = isChecked;
+            });
+        }
+        
+        // NOVO: Confirma o salvamento dos links selecionados
+        async function confirmSelectedLinks() {
+            const batchStatusMessage = document.getElementById('batchStatusMessage');
+            const selectedCheckboxes = document.querySelectorAll('.link-checkbox:checked');
+            
+            if (selectedCheckboxes.length === 0) {
+                batchStatusMessage.className = 'error';
+                batchStatusMessage.textContent = 'Selecione pelo menos um link novo para salvar.';
+                return;
+            }
+
+            // NOVO: BLOQUEIA tudo novamente para o processamento em lote
+            toggleFormState(true);
+            document.getElementById('btnConfirmSelection').disabled = true;
+
+            const linksToSave = Array.from(selectedCheckboxes).map(checkbox => {
+                const linkId = parseInt(checkbox.getAttribute('data-link-id'));
+                return linksToProcess.find(link => link.id === linkId).url;
+            });
+            
+            const totalToSave = linksToSave.length;
+            let successfulLinks = 0;
+            let errorDetails = [];
+
+            batchStatusMessage.className = 'warning';
+            batchStatusMessage.textContent = `Iniciando salvamento em lote de ${totalToSave} links...`;
+            
+            // Loop de processamento de salvamento
+            for (let i = 0; i < totalToSave; i++) {
+                const link = linksToSave[i];
+                batchStatusMessage.textContent = `Processando link ${i + 1} de ${totalToSave}...`;
+                
+                const result = await processLink(link);
+
+                if (result.status === 'success') {
+                    successfulLinks++;
+                } else {
+                    errorDetails.push(`Link ${i + 1} (${link.substring(0, 50)}...): ${result.message}`);
+                }
+            }
+            
+            // NOVO: DESBLOQUEIA o formulário após o processamento em lote
+            toggleFormState(false);
+            reviewArea.innerHTML = ''; // Limpa a tabela de revisão
+            qrcodeLinkInput.value = ''; // Limpa o campo principal
+
+            // Relatório final na mensagem principal do formulário
+            if (successfulLinks === totalToSave) {
+                updateStatus(`Sucesso! Todos os ${totalToSave} links selecionados foram processados e salvos.`, 'success');
+            } else if (successfulLinks > 0) {
+                let message = `Concluído: ${successfulLinks} de ${totalToSave} links salvos com sucesso.`;
+                message += ` ${totalToSave - successfulLinks} falhas. Verifique o console para detalhes.`;
+                updateStatus(message, 'warning');
+                console.error('Detalhes das Falhas no Salvamento em Lote:', errorDetails);
+            } else {
+                updateStatus(`Falha: Nenhum link selecionado foi salvo com sucesso.`, 'error');
+                console.error('Detalhes das Falhas no Salvamento em Lote:', errorDetails);
+            }
+        }
+    </script>
+</body>
+</html> 
