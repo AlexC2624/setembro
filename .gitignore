@@ -2,3 +2,4 @@
 /__pycache__
 /dados
 /dados_html
+*.db
