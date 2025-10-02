@@ -4,6 +4,7 @@ from flask import Flask, render_template, request, jsonify, url_for
 import os
 import re
 import sqlite3
+import io
 
 # --- Configurações da Aplicação (Simulando um arquivo JSON) ---
 CONFIG = {
@@ -431,9 +432,91 @@ def index():
                            gasto_total_mes=f"{gasto_total_mes:,.2f}".replace('.', '#').replace(',', '.').replace('#', ','), 
                            notas_pendentes=notas_pendentes)
 
+@app.route('/teste/')
+def teste():
+    return render_template('teste.html')
+
 @app.route('/cadastrar')
 def cadastrar():
     return render_template('cadastrar.html')
+
+@app.route('/upload_links_file', methods=['POST'])
+def upload_links_file():
+    # 1. Checagem inicial do arquivo
+    if 'linkFile' not in request.files:
+        return jsonify({'status': 'error', 'message': 'Nenhum arquivo enviado.'}), 400
+
+    file = request.files['linkFile']
+    
+    if file.filename == '':
+        return jsonify({'status': 'error', 'message': 'Nome de arquivo inválido.'}), 400
+
+    if not (file.filename.lower().endswith(('.txt', '.csv'))):
+        return jsonify({'status': 'error', 'message': 'Formato de arquivo não suportado. Use .txt ou .csv.'}), 400
+
+    try:
+        # 2. Leitura do conteúdo do arquivo em memória
+        stream = io.StringIO(file.stream.read().decode("utf-8"))
+        # Extrai linhas, remove espaços e linhas vazias
+        links = [line.strip() for line in stream if line.strip()]
+        
+        # ***********************************************
+        # NOVO: Conta o total de links lidos
+        total_links_lidos = len(links)
+        
+        if total_links_lidos == 0:
+             return jsonify({'status': 'error', 'message': 'O arquivo não contém links válidos.'}), 400
+        # ***********************************************
+
+        # 3. Processamento de Links e Verificação de Duplicidade (REAL)
+        links_data = []
+        for i, link in enumerate(links):
+            link_object = {
+                'id': i,
+                'url': link,
+                'isNew': True, 
+                'statusText': 'Novo Link'
+            }
+            
+            if not link.startswith('http'):
+                link_object['isNew'] = False
+                link_object['statusText'] = 'Link Inválido/Não é URL'
+            else:
+                try:
+                    # Tenta extrair a chave de acesso (chamada de rede/IO)
+                    resultado_extracao = extractor.processar_link(link) 
+                    chave_acesso = resultado_extracao.get('data', {}).get('Chave de Acesso')
+
+                    if not chave_acesso or chave_acesso == 'N/A':
+                        link_object['isNew'] = False
+                        link_object['statusText'] = 'Chave de Acesso não encontrada'
+                    elif db.get_nfe_by_chave(chave_acesso):
+                        # Checagem REAL no banco de dados
+                        link_object['isNew'] = False
+                        link_object['statusText'] = 'Já Cadastrada (Chave ' + chave_acesso + ')'
+                    
+                except Exception as e:
+                    print(f"Erro ao processar link {link}: {e}")
+                    link_object['isNew'] = False
+                    link_object['statusText'] = 'Erro ao processar (Rede/Extractor)'
+                
+            links_data.append(link_object)
+
+
+        # 4. Retorna os dados para o Front-end
+        
+        # ***********************************************
+        # NOVO: Mensagem de sucesso com o total de links lidos
+        return jsonify({
+            'status': 'success',
+            'message': f'{total_links_lidos} links lidos e verificados. Prossiga para a revisão.',
+            'links_data': links_data
+        })
+        # ***********************************************
+
+    except Exception as e:
+        print(f"Erro durante o processamento do arquivo: {e}")
+        return jsonify({'status': 'error', 'message': f'Erro interno do servidor ao processar o arquivo: {str(e)}'}), 500
 
 @app.route('/processar_salvar', methods=['POST'])
 def processar_salvar():
