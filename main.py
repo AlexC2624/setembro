@@ -457,16 +457,13 @@ def upload_links_file():
     try:
         # 2. Leitura do conteúdo do arquivo em memória
         stream = io.StringIO(file.stream.read().decode("utf-8"))
-        # Extrai linhas, remove espaços e linhas vazias
         links = [line.strip() for line in stream if line.strip()]
         
-        # ***********************************************
-        # NOVO: Conta o total de links lidos
-        total_links_lidos = len(links)
+        total_links_lidos = len(links) # Contagem total de links no arquivo
         
         if total_links_lidos == 0:
-             return jsonify({'status': 'error', 'message': 'O arquivo não contém links válidos.'}), 400
-        # ***********************************************
+             return jsonify({'status': 'error', 'message': 'O arquivo não contém links válidos para processamento.'}), 400 # Mensagem mais específica
+        
 
         # 3. Processamento de Links e Verificação de Duplicidade (REAL)
         links_data = []
@@ -483,7 +480,6 @@ def upload_links_file():
                 link_object['statusText'] = 'Link Inválido/Não é URL'
             else:
                 try:
-                    # Tenta extrair a chave de acesso (chamada de rede/IO)
                     resultado_extracao = extractor.processar_link(link) 
                     chave_acesso = resultado_extracao.get('data', {}).get('Chave de Acesso')
 
@@ -491,7 +487,6 @@ def upload_links_file():
                         link_object['isNew'] = False
                         link_object['statusText'] = 'Chave de Acesso não encontrada'
                     elif db.get_nfe_by_chave(chave_acesso):
-                        # Checagem REAL no banco de dados
                         link_object['isNew'] = False
                         link_object['statusText'] = 'Já Cadastrada (Chave ' + chave_acesso + ')'
                     
@@ -504,15 +499,11 @@ def upload_links_file():
 
 
         # 4. Retorna os dados para o Front-end
-        
-        # ***********************************************
-        # NOVO: Mensagem de sucesso com o total de links lidos
         return jsonify({
             'status': 'success',
-            'message': f'{total_links_lidos} links lidos e verificados. Prossiga para a revisão.',
+            'total_links': total_links_lidos, # <--- Campo adicionado
             'links_data': links_data
         })
-        # ***********************************************
 
     except Exception as e:
         print(f"Erro durante o processamento do arquivo: {e}")
