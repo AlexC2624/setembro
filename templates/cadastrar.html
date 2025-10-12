@@ -129,6 +129,25 @@
             opacity: 0.6;
             cursor: not-allowed;
         }
+                /* Estilo para o ícone de ajuda clicável dentro do botão */
+        .btn-help-icon {
+            color: #87ceeb; /* Azul claro para parecer um link dentro do botão cinza */
+            text-decoration: none; /* Sem sublinhado inicial */
+            margin-left: 5px;
+            cursor: pointer;
+            border-radius: 50%;
+            padding: 2px 0;
+            transition: color 0.2s;
+        }
+
+        .btn-help-icon:hover {
+            color: white; /* Muda a cor ao passar o mouse */
+        }
+        
+        /* Ajuste o 'btn i' para não afetar o ícone de ajuda */
+        .btn i:not(.btn-help-icon i) {
+            margin-right: 8px;
+        }
     </style>
 </head>
 <body aria-live="polite">
@@ -159,8 +178,10 @@
                     <input type="file" id="fileLinkInput" accept=".txt, .csv">
                     <button type="button" class="btn btn-file" id="btnImportFile">
                         <i class="fas fa-folder-open"></i> Importar Arquivo de Links
+                        <a href="#modal-link-ajuda" class="btn-help-icon" id="helpLinkImport" aria-label="Ajuda sobre Importar Arquivo de Links">
+                            <i class="fas fa-question-circle"></i>
+                        </a>
                     </button>
-
                     <button type="button" class="btn btn-paste" id="btnPaste">
                         <i class="fas fa-paste"></i> Colar Link
                     </button>
