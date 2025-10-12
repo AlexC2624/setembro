@@ -30,9 +30,6 @@ cd setembro
 # Instalar dependências
 pip install -r requirements.txt
 
-# Configurar ambiente (criar arquivo .env)
-echo "SEFAZ_API_KEY=sua_chave_aqui" > .env
-
 # Iniciar aplicação
 python main.py
 ```
